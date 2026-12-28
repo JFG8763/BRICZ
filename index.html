@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bricz" />
+  <meta name="theme-color" content="#050811" />
+  <title>BRICZ</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050811'/%3E%3Crect x='10' y='18' width='44' height='12' rx='4' fill='%2300f5ff'/%3E%3Crect x='10' y='34' width='44' height='12' rx='4' fill='%23ff00ff'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22BRICZ%22%2C%22short_name%22%3A%22BRICZ%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23050811%22%2C%22theme_color%22%3A%22%23050811%22%7D" />
+  <style>
+    :root {
+      --bg: #050811;
+      --panel: rgba(10, 15, 28, 0.88);
+      --border: rgba(0, 245, 255, 0.24);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #00f5ff;
+      --magenta: #ff00ff;
+      --gold: #ffd000;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      overscroll-behavior: none;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(0, 245, 255, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(255, 0, 255, 0.12) 0%, transparent 45%),
+        linear-gradient(rgba(0, 245, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 245, 255, 0.03) 1px, transparent 1px),
+        #050811;
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px, 100% 100%;
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    .hud {
+      width: min(96vw, 640px); display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; padding: 6px 10px; margin-bottom: 5px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      font-size: 12px; font-weight: 800; backdrop-filter: blur(12px);
+      box-shadow: 0 0 18px rgba(0, 245, 255, 0.14);
+    }
+    .hud-group { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .hud-group::-webkit-scrollbar { display: none; }
+    .hud-pill {
+      background: rgba(255,255,255,0.06); padding: 4px 9px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.1); white-space: nowrap;
+    }
+    .hud-btn {
+      background: rgba(255,255,255,0.09); color: #fff; border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px; padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .hud-btn:active { transform: scale(0.95); }
+    .brick-menu-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 5px 10px; border-radius: 8px; flex-shrink: 0;
+      background: linear-gradient(180deg, #67e8f9 0%, #00f5ff 32%, #0284c7 88%, #0c4a6e 100%);
+      color: #030611; border: 1px solid rgba(255,255,255,0.6);
+      font-size: 11px; font-weight: 900; letter-spacing: 0.06em;
+      text-transform: uppercase; cursor: pointer; white-space: nowrap;
+      box-shadow: 0 0 12px rgba(0, 245, 255, 0.45), inset 0 1px 0 rgba(255,255,255,0.75);
+    }
+    .brick-menu-btn:active { transform: scale(0.94); }
+    .power-bar {
+      width: min(96vw, 640px); min-height: 28px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: center; gap: 6px; margin-bottom: 5px;
+    }
+    .pu-bubble {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
+      border-radius: 999px; font-size: 11px; font-weight: 900; letter-spacing: 0.02em;
+      border: 1.5px solid transparent; box-shadow: 0 0 12px rgba(0,0,0,0.6);
+    }
+    .canvas-wrap {
+      position: relative; width: min(96vw, 640px); display: flex; align-items: center; justify-content: center;
+      border-radius: 16px; border: 2px solid rgba(0, 245, 255, 0.55);
+      background: rgba(3, 6, 14, 0.94); overflow: hidden;
+      box-shadow: 0 0 28px rgba(0, 245, 255, 0.24), 0 16px 50px rgba(0,0,0,0.7);
+    }
+    .canvas-wrap.orbit-mode {
+      width: min(96vw, 600px, calc(100dvh - 120px));
+      border: none; background: transparent; box-shadow: none; overflow: visible;
+    }
+    canvas { display: block; width: 100%; height: auto; touch-action: none; }
+    .overlay {
+      position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+      background: rgba(3, 5, 12, 0.86); backdrop-filter: blur(14px); padding: 16px;
+    }
+    .overlay.hidden { display: none; visibility: hidden; pointer-events: none; }
+    .card {
+      width: min(94vw, 460px); background: rgba(10, 15, 30, 0.96);
+      border: 1.5px solid rgba(0, 245, 255, 0.3); border-radius: 24px; padding: 22px;
+      text-align: center; box-shadow: 0 0 42px rgba(0,245,255,0.18), 0 24px 60px rgba(0,0,0,0.75);
+      max-height: 92dvh; display: flex; flex-direction: column;
+    }
+    .logo-wrap { margin-bottom: 8px; }
+    .tagline { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+    .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .mode-btn {
+      padding: 10px 6px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.05); color: #e2e8f0; font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    .mode-btn.active {
+      border-color: var(--cyan); background: rgba(0, 245, 255, 0.16); color: #fff;
+      box-shadow: 0 0 18px rgba(0,245,255,0.38);
+    }
+    .best-line { font-size: 12px; color: var(--gold); font-weight: 800; margin-bottom: 14px; }
+    .btn-primary {
+      width: 100%; padding: 13px; border: none; border-radius: 16px;
+      background: linear-gradient(135deg, #00f5ff 0%, #3b82f6 50%, #ff00ff 100%);
+      color: #030611; font-size: 15px; font-weight: 900; letter-spacing: 0.08em; cursor: pointer;
+      box-shadow: 0 0 24px rgba(0,245,255,0.38); margin-bottom: 9px;
+    }
+    .btn-secondary {
+      width: 100%; padding: 11px; border: 1px solid rgba(255,255,255,0.18); border-radius: 14px;
+      background: rgba(255,255,255,0.07); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tab-btn {
+      flex: 1; padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.05); color: #cbd5e1; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .tab-btn.active { background: rgba(0,245,255,0.18); border-color: var(--cyan); color: #fff; }
+    .guide-list {
+      max-height: 50vh; overflow-y: auto; text-align: left; display: flex; flex-direction: column; gap: 7px;
+      padding-right: 4px; margin-bottom: 14px; font-size: 12px;
+    }
+    .guide-row {
+      display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 11px;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+    }
+    .badge-dot {
+      min-width: 28px; height: 28px; border-radius: 50%; display: inline-flex;
+      align-items: center; justify-content: center; font-weight: 900; font-size: 13px;
+    }
+    .level-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px;
+      max-height: 52vh; overflow-y: auto; padding: 4px; margin-bottom: 14px;
+    }
+    .level-tile {
+      padding: 10px 4px; border-radius: 10px; border: 1.5px solid rgba(0, 245, 255, 0.28);
+      background: linear-gradient(180deg, rgba(0,245,255,0.12) 0%, rgba(15,23,42,0.85) 100%);
+      color: #f8fafc; font-weight: 900; font-size: 13px; cursor: pointer;
+      box-shadow: 0 0 8px rgba(0,245,255,0.12);
+    }
+    .level-tile:active { transform: scale(0.94); }
+    .level-tile.final-zero {
+      border-color: #ffd000; color: #ffd000;
+      background: linear-gradient(180deg, rgba(255,208,0,0.22) 0%, rgba(15,23,42,0.92) 100%);
+    }
+    .round-control-box {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(0,245,255,0.22);
+      border-radius: 16px; padding: 14px; margin-bottom: 14px;
+    }
+    .round-num-row {
+      display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px;
+    }
+    .round-input {
+      width: 140px; padding: 10px; border-radius: 12px; border: 1.5px solid var(--cyan);
+      background: #060b16; color: #fff; font-size: 20px; font-weight: 900; text-align: center;
+      user-select: text; -webkit-user-select: text;
+    }
+    .round-slider {
+      width: 100%; accent-color: #00f5ff; cursor: pointer; margin-bottom: 14px;
+    }
+    .preset-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+    }
+    .preset-btn {
+      padding: 9px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.07); color: #e2e8f0; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .preset-btn.active {
+      border-color: var(--cyan); background: rgba(0,245,255,0.2); color: #fff;
+      box-shadow: 0 0 12px rgba(0,245,255,0.35);
+    }
+    .orbit-joystick {
+      position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
+      width: 112px; height: 112px; border-radius: 50%; z-index: 35;
+      background: radial-gradient(circle, rgba(0, 245, 255, 0.14) 0%, rgba(4, 7, 16, 0.78) 72%);
+      border: 2px solid rgba(0, 245, 255, 0.55);
+      box-shadow: 0 0 22px rgba(0, 245, 255, 0.25), inset 0 0 18px rgba(0, 245, 255, 0.12);
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none; backdrop-filter: blur(8px);
+    }
+    .orbit-joystick.hidden { display: none; pointer-events: none; }
+    .orbit-joystick-knob {
+      width: 46px; height: 46px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #00f5ff 55%, #0284c7 100%);
+      border: 2px solid #e0f2fe;
+      box-shadow: 0 0 16px rgba(0, 245, 255, 0.85);
+      pointer-events: none; transform: translate(0px, 0px);
+    }
+  </style>
+</head>
+<body>
+  <!-- Compact Top HUD -->
+  <div class="hud">
+    <div class="hud-group">
+      <button class="brick-menu-btn" id="btnMenu" title="Pause / Menu">☰ Menu</button>
+      <span class="hud-pill" id="hudLevel">LVL Ω</span>
+      <span class="hud-pill" id="hudScore">0</span>
+      <span class="hud-pill" id="hudLives" style="color:#f9a8d4;">♥♥♥</span>
+      <span class="hud-pill" id="hudDrop" style="color:#fbbf24;">Drop 5</span>
+    </div>
+    <div class="hud-group">
+      <button class="hud-btn" id="btnMute" title="Toggle SFX">SFX</button>
+    </div>
+  </div>
+
+  <!-- Live Power-Up Bubble Bar -->
+  <div class="power-bar" id="powerBar"></div>
+
+  <!-- Playfield Canvas -->
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="gameCanvas" width="640" height="480"></canvas>
+  </div>
+
+  <!-- Floating Virtual Joystick (Orbit mode only) -->
+  <div class="orbit-joystick hidden" id="orbitJoystick" aria-label="Orbit Joystick">
+    <div class="orbit-joystick-knob" id="orbitJoystickKnob"></div>
+  </div>
+
+  <!-- START OVERLAY -->
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <div class="logo-wrap">
+        <svg viewBox="0 0 360 88" width="290" height="70" aria-label="BRICZ" style="overflow:visible;">
+          <defs>
+            <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#67e8f9"/><stop offset="45%" stop-color="#00f5ff"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient>
+            <linearGradient id="gR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f0abfc"/><stop offset="45%" stop-color="#ff00ff"/><stop offset="100%" stop-color="#6d28d9"/></linearGradient>
+            <linearGradient id="gI" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#ffe600"/><stop offset="100%" stop-color="#ea580c"/></linearGradient>
+            <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bef264"/><stop offset="45%" stop-color="#7dff00"/><stop offset="100%" stop-color="#047857"/></linearGradient>
+            <linearGradient id="gZ" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fda4af"/><stop offset="45%" stop-color="#ff2a55"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient>
+            <filter id="neonGlow" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="2.6" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <rect x="4" y="6" width="352" height="76" rx="16" fill="#060b16" stroke="rgba(0,245,255,0.5)" stroke-width="2.5"/>
+          <rect x="10" y="12" width="340" height="64" rx="12" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+          <g filter="url(#neonGlow)">
+            <!-- B -->
+            <rect x="26" y="20" width="14" height="48" rx="3" fill="url(#gB)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="40" y="20" width="24" height="12" rx="3" fill="url(#gB)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="40" y="38" width="24" height="12" rx="3" fill="url(#gB)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="40" y="56" width="24" height="12" rx="3" fill="url(#gB)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="60" y="24" width="12" height="16" rx="3" fill="url(#gB)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="60" y="48" width="12" height="16" rx="3" fill="url(#gB)" stroke="#050811" stroke-width="1.5"/>
+            <!-- R -->
+            <rect x="92" y="20" width="14" height="48" rx="3" fill="url(#gR)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="106" y="20" width="24" height="12" rx="3" fill="url(#gR)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="106" y="38" width="24" height="12" rx="3" fill="url(#gR)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="126" y="24" width="12" height="16" rx="3" fill="url(#gR)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="116" y="50" width="14" height="10" rx="2" fill="url(#gR)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="126" y="56" width="14" height="12" rx="3" fill="url(#gR)" stroke="#050811" stroke-width="1.5"/>
+            <!-- I -->
+            <rect x="158" y="20" width="32" height="12" rx="3" fill="url(#gI)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="167" y="32" width="14" height="24" rx="2" fill="url(#gI)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="158" y="56" width="32" height="12" rx="3" fill="url(#gI)" stroke="#050811" stroke-width="1.5"/>
+            <!-- C -->
+            <rect x="210" y="24" width="14" height="40" rx="3" fill="url(#gC)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="220" y="20" width="34" height="12" rx="3" fill="url(#gC)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="220" y="56" width="34" height="12" rx="3" fill="url(#gC)" stroke="#050811" stroke-width="1.5"/>
+            <!-- Z -->
+            <rect x="276" y="20" width="48" height="12" rx="3" fill="url(#gZ)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="298" y="32" width="18" height="10" rx="2" fill="url(#gZ)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="284" y="42" width="18" height="14" rx="2" fill="url(#gZ)" stroke="#050811" stroke-width="1.5"/>
+            <rect x="276" y="56" width="48" height="12" rx="3" fill="url(#gZ)" stroke="#050811" stroke-width="1.5"/>
+          </g>
+        </svg>
+      </div>
+      <p class="tagline">Neon brick breaker • 131 campaign • ∞ endless • orbit</p>
+      <div class="mode-grid">
+        <button class="mode-btn active" data-mode="campaign">campaign</button>
+        <button class="mode-btn" data-mode="endless">endless</button>
+        <button class="mode-btn" data-mode="orbit">orbit</button>
+      </div>
+      <div class="best-line" id="startBest">Best (campaign): 0</div>
+      <button class="btn-primary" id="btnPlay">PLAY</button>
+      <button class="btn-secondary" id="btnSelectStage">Select Level / Round</button>
+      <button class="btn-secondary" id="btnGuide">Power-Ups &amp; Controls</button>
+    </div>
+  </div>
+
+  <!-- CAMPAIGN LEVEL SELECT OVERLAY -->
+  <div class="overlay hidden" id="campaignSelectOverlay">
+    <div class="card">
+      <h2 style="margin:0 0 6px;">Campaign Level Select</h2>
+      <p style="color:var(--muted); font-size:12px; margin:0 0 12px;">131 levels • Ω → γ → β → α → Z–A → 100–1 → 0</p>
+      <div class="level-grid" id="campaignLevelGrid"></div>
+      <button class="btn-secondary" id="btnCloseCampaignSelect">Back</button>
+    </div>
+  </div>
+
+  <!-- ENDLESS / ORBIT ROUND SELECT OVERLAY -->
+  <div class="overlay hidden" id="roundSelectOverlay">
+    <div class="card">
+      <h2 id="roundSelectTitle" style="margin:0 0 6px;">Select Starting Round</h2>
+      <p id="roundSelectSub" style="color:var(--muted); font-size:12px; margin:0 0 12px;">Type any positive integer round number</p>
+      <div class="round-control-box">
+        <div class="round-num-row">
+          <span style="color:var(--muted); font-size:13px; font-weight:800;">Round</span>
+          <input type="number" class="round-input" id="roundInput" min="1" value="1" />
+        </div>
+        <input type="range" class="round-slider" id="roundSlider" min="1" max="1000" value="1" />
+        <div class="preset-grid" id="roundPresetGrid"></div>
+      </div>
+      <button class="btn-primary" id="btnStartSelectedRound">START</button>
+      <button class="btn-secondary" id="btnCloseRoundSelect">Back</button>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="card">
+      <h2 style="margin-top:0;">Paused</h2>
+      <button class="btn-primary" id="btnResume">RESUME</button>
+      <button class="btn-secondary" id="btnGuidePause">Power-Ups &amp; Controls</button>
+      <button class="btn-secondary" id="btnRestart">Restart Run</button>
+      <button class="btn-secondary" id="btnQuit">Main Menu</button>
+    </div>
+  </div>
+
+  <!-- END / STAGE CLEAR OVERLAY -->
+  <div class="overlay hidden" id="endOverlay">
+    <div class="card">
+      <h2 id="endTitle" style="margin-top:0;">Stage Clear</h2>
+      <p id="endSubtitle" style="color:var(--muted); margin-bottom:18px;"></p>
+      <button class="btn-primary" id="btnNext">NEXT</button>
+      <button class="btn-secondary" id="btnEndMenu">Main Menu</button>
+    </div>
+  </div>
+
+  <!-- GUIDE MODAL -->
+  <div class="overlay hidden" id="guideOverlay">
+    <div class="card">
+      <h2 style="margin:0 0 12px;">Guide</h2>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="powerups">Power-Ups</button>
+        <button class="tab-btn" data-tab="controls">Controls</button>
+      </div>
+      <div class="guide-list" id="guideContent"></div>
+      <button class="btn-primary" id="btnCloseGuide">CLOSE</button>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // Generate 180x180 apple-touch-icon dynamically for iPhone Home Screen PWA
+    try {
+      const iconCanvas = document.createElement('canvas');
+      iconCanvas.width = 180;
+      iconCanvas.height = 180;
+      const ic = iconCanvas.getContext('2d');
+      const ig = ic.createLinearGradient(0, 0, 180, 180);
+      ig.addColorStop(0, '#070b1a');
+      ig.addColorStop(1, '#111a3a');
+      ic.fillStyle = ig;
+      ic.fillRect(0, 0, 180, 180);
+      ic.fillStyle = '#00f5ff';
+      ic.fillRect(28, 52, 124, 30);
+      ic.fillStyle = '#ff00ff';
+      ic.fillRect(28, 96, 124, 30);
+      const link = document.createElement('link');
+      link.rel = 'apple-touch-icon';
+      link.href = iconCanvas.toDataURL('image/png');
+      document.head.appendChild(link);
+    } catch (_) {}
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrap = document.getElementById('canvasWrap');
+    const hudLevel = document.getElementById('hudLevel');
+    const hudScore = document.getElementById('hudScore');
+    const hudLives = document.getElementById('hudLives');
+    const hudDrop = document.getElementById('hudDrop');
+    const powerBar = document.getElementById('powerBar');
+
+    const startOverlay = document.getElementById('startOverlay');
+    const campaignSelectOverlay = document.getElementById('campaignSelectOverlay');
+    const campaignLevelGrid = document.getElementById('campaignLevelGrid');
+    const roundSelectOverlay = document.getElementById('roundSelectOverlay');
+    const roundSelectTitle = document.getElementById('roundSelectTitle');
+    const roundSelectSub = document.getElementById('roundSelectSub');
+    const roundInput = document.getElementById('roundInput');
+    const roundSlider = document.getElementById('roundSlider');
+    const roundPresetGrid = document.getElementById('roundPresetGrid');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    const endOverlay = document.getElementById('endOverlay');
+    const guideOverlay = document.getElementById('guideOverlay');
+    const endSubtitle = document.getElementById('endSubtitle');
+    const endHeading = document.getElementById('endTitle');
+    const btnNext = document.getElementById('btnNext');
+    const startBest = document.getElementById('startBest');
+    const guideContent = document.getElementById('guideContent');
+    const orbitJoystick = document.getElementById('orbitJoystick');
+    const orbitJoystickKnob = document.getElementById('orbitJoystickKnob');
+
+    const MAX_BALLS = 24;
+    const DROP_HITS = 5;
+    const ORBIT_DROP_HITS = 8;
+    const BASE_BALL_SPEED = 290;
+    const TRAIL_LEN = 12;
+
+    // 14-tier weighted power-up hierarchy (exact weights & strict mode exclusions)
+    const POWER_UPS = [
+      { id: 'life',   label: '💟', name: '+1 Life',     weight: 15, bg: '#f9a8d4', border: '#fdf2f8', fg: '#500724', desc: 'Adds 1 extra heart.' },
+      { id: 'slow',   label: '🐢', name: 'Slow',        weight: 13, bg: '#0284c7', border: '#7dd3fc', fg: '#ffffff', desc: 'Slows balls (10s first, +5s stackable x2/x3...). Cool blue trail.' },
+      { id: 'fast',   label: '🚀', name: 'Fast',        weight: 11, bg: '#ea580c', border: '#fdba74', fg: '#ffffff', desc: 'Speeds up balls (10s first, +5s stackable x2/x3...). Amber trail. [Excluded in Orbit]' },
+      { id: 'multi',  label: 'Ⓜ️', name: 'Multi-Ball',  weight: 10, bg: '#d946ef', border: '#f5d0fe', fg: '#ffffff', desc: 'Splits every ball on screen into 3 (cap 24).' },
+      { id: 'widen',  label: '💾', name: 'Widen',       weight: 9,  bg: '#00f5ff', border: '#cffafe', fg: '#042f2e', desc: 'Widens paddle until heart lost or stage clear.' },
+      { id: 'laser',  label: '🫯', name: 'Laser',       weight: 9,  bg: '#ff2a55', border: '#fecdd3', fg: '#ffffff', desc: 'Edge-mounted pairs (+5s, excluded from combo/drops; x2 purple plasma, x3+ golden Sun God disk).' },
+      { id: 'infect', label: '🦠', name: 'Infection',   weight: 8,  bg: '#84cc16', border: '#d9f99d', fg: '#0f172a', desc: 'Per-ball lime green 2×2 blast: turns multi-HP to 1-HP blue, pops blue (single-roll combo drop).' },
+      { id: 'chain',  label: '⛓️', name: 'Chain',       weight: 7,  bg: '#94a3b8', border: '#e2e8f0', fg: '#0f172a', desc: 'Per-ball silver tunneling straight through bricks until hitting the ceiling. [Excluded in Orbit]' },
+      { id: 'bomb',   label: '💣', name: 'Bomb',        weight: 6,  bg: '#f97316', border: '#fde047', fg: '#0f172a', desc: 'Per-ball blinking orange 3×3 explosion on next brick impact (single-roll combo drop).' },
+      { id: 'magnet', label: '🧲', name: 'Magnet',      weight: 6,  bg: '#cbd5e1', border: '#ff4500', fg: '#111827', desc: 'Per-ball one-time redirect toward the paddle on next impact (no timer, non-stacking). [Orbit mode only]' },
+      { id: 'bounce', label: '🚧', name: 'Bounce',      weight: 5,  bg: '#eab308', border: '#fef08a', fg: '#0f172a', desc: 'Floor/outer-ring shield for +10s (stackable).' },
+      { id: 'reset',  label: '⏱️', name: 'Reset',       weight: 5,  bg: '#ffffff', border: '#cbd5e1', fg: '#0f172a', desc: 'Resets brick height / Orbit core expansion and drop timer.' },
+      { id: 'free',   label: '🌫️', name: 'Free',        weight: 4,  bg: '#475569', border: '#cbd5e1', fg: '#ffffff', desc: 'Full 2D paddle movement until heart lost/clear. [Excluded in Orbit]' },
+      { id: 'heat',   label: '🔥', name: 'Heat Seeker', weight: 1,  bg: '#dc2626', border: '#fb923c', fg: '#ffffff', desc: 'Per-ball: instantly aims every ball at the lowest-HP brick (nearest tie-break) and clears on hit.' }
+    ];
+    const PU_MAP = Object.fromEntries(POWER_UPS.map(p => [p.id, p]));
+
+    // 131-level Campaign Order: Ω, γ, β, α -> Z..A -> 100..1 -> 0
+    const CAMPAIGN_LABELS = ['Ω', 'γ', 'β', 'α'];
+    for (let c = 90; c >= 65; c--) CAMPAIGN_LABELS.push(String.fromCharCode(c));
+    for (let n = 100; n >= 1; n--) CAMPAIGN_LABELS.push(String(n));
+    CAMPAIGN_LABELS.push('0');
+
+    const ENDLESS_PRESETS = [1, 10, 50, 100, 250, 500, 1000, 2500, 10000];
+    const ORBIT_PRESETS = [1, 10, 25, 50, 100, 250, 500, 750, 1000];
+
+    // Game state
+    let mode = 'campaign';
+    let state = 'menu'; // menu | aiming | playing | paused | end
+    let muted = false;
+    let levelIdx = 0;
+    let score = 0;
+    let lives = 3;
+    let dropCounter = DROP_HITS;
+    let dropCooldown = 0;
+    let droppedThisFrame = false;
+    let comboStreak = 0;
+    let lastDroppedPU = null;
+
+    let W = 640, H = 480;
+    const CX = 300, CY = 300, ARENA_R = 288, ORBIT_PADDLE_R = 272;
+
+    const paddle = {
+      x: 320, y: 448, w: 96, h: 14,
+      prevX: 320, prevY: 448,
+      angle: Math.PI / 2, prevAngle: Math.PI / 2,
+      radiusOffset: 0, prevRadiusOffset: 0
+    };
+    let bricks = [];
+    let balls = [];
+    let capsules = [];
+    let lasers = [];
+    let particles = [];
+
+    // Active global effects (ball-specific effects live strictly on each ball object!)
+    let widenStacks = 0;
+    let freeActive = false;
+    let slowTimer = 0, slowStacks = 0;
+    let fastTimer = 0, fastStacks = 0;
+    let laserTimer = 0, laserStacks = 0;
+    let bounceTimer = 0;
+    let laserCooldown = 0;
+
+    // Input
+    let keys = {};
+    let pointerActive = false;
+    let pointerX = 320, pointerY = 448;
+    let aimAngle = -Math.PI / 2;
+
+    // Orbit virtual joystick state
+    let joyActive = false;
+    let joyPointerId = null;
+    let joyDX = 0, joyDY = 0;
+    const JOY_MAX_R = 36;
+    const JOY_DEADZONE = 0.14;
+    const JOY_SMOOTH_RATE = 16;
+
+    // Deterministic seeded PRNG (mulberry32) so every endless round is reproducible
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function currentDropHits() {
+      if (mode === 'orbit') {
+        return ORBIT_DROP_HITS + Math.floor(levelIdx / 10);
+      }
+      if (mode === 'endless') {
+        return DROP_HITS + Math.floor(levelIdx / 10);
+      }
+      return DROP_HITS;
+    }
+
+    function currentBallSpeed() {
+      const linearScale = 1 + Math.min(Math.max(0, levelIdx), 99) / 99;
+      const base = BASE_BALL_SPEED * linearScale;
+      return mode === 'orbit' ? base * 0.8 : base;
+    }
+
+    // Procedural Web Audio API SFX
+    let audioCtx = null;
+    function unlockAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (_) {}
+    }
+    function beep(freq, dur = 0.06, type = 'sine', vol = 0.08) {
+      if (muted || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    function getBest(m) {
+      try { return parseInt(localStorage.getItem('bricz_best_' + m) || '0', 10); } catch (_) { return 0; }
+    }
+    function saveBest(m, val) {
+      try {
+        if (val > getBest(m)) localStorage.setItem('bricz_best_' + m, String(val));
+      } catch (_) {}
+    }
+    function updateBestLine() {
+      startBest.textContent = `Best (${mode}): ${getBest(mode)}`;
+    }
+
+    function brickPalette(hp) {
+      const map = {
+        1: ['#67e8f9', '#00f5ff', '#0284c7'],
+        2: ['#bef264', '#7dff00', '#047857'],
+        3: ['#fef08a', '#ffe600', '#ea580c'],
+        4: ['#fdba74', '#fb923c', '#c2410c'],
+        5: ['#fda4af', '#ff2a55', '#9f1239'],
+        6: ['#f0abfc', '#d946ef', '#7e22ce'],
+        7: ['#c4b5fd', '#8b5cf6', '#4c1d95'],
+        8: ['#93c5fd', '#3b82f6', '#1e3a8a'],
+        9: ['#cbd5e1', '#94a3b8', '#334155'],
+        10: ['#fef08a', '#f59e0b', '#78350f']
+      };
+      if (hp <= 10) return map[Math.max(1, hp)] || map[10];
+      const idx = 2 + ((hp - 11) % 9);
+      return map[idx];
+    }
+
+    function updateJoystickVisibility() {
+      const show = (mode === 'orbit') && (state === 'aiming' || state === 'playing');
+      orbitJoystick.classList.toggle('hidden', !show);
+      if (!show) {
+        joyActive = false;
+        joyPointerId = null;
+        joyDX = 0; joyDY = 0;
+        orbitJoystickKnob.style.transform = 'translate(0px, 0px)';
+      }
+    }
+
+    function applyCanvasMode() {
+      if (mode === 'orbit') {
+        W = 600; H = 600;
+        canvas.width = 600; canvas.height = 600;
+        canvasWrap.classList.add('orbit-mode');
+      } else {
+        W = 640; H = 480;
+        canvas.width = 640; canvas.height = 480;
+        canvasWrap.classList.remove('orbit-mode');
+      }
+      updateJoystickVisibility();
+    }
+
+    function clearActiveState() {
+      bricks = [];
+      balls = [];
+      capsules = [];
+      lasers = [];
+      particles = [];
+      widenStacks = 0;
+      freeActive = false;
+      slowTimer = 0; slowStacks = 0;
+      fastTimer = 0; fastStacks = 0;
+      laserTimer = 0; laserStacks = 0;
+      bounceTimer = 0;
+      laserCooldown = 0;
+      comboStreak = 0;
+      lastDroppedPU = null;
+      dropCooldown = 0;
+      droppedThisFrame = false;
+      pointerActive = false;
+      keys = {};
+      joyActive = false;
+      joyPointerId = null;
+      joyDX = 0; joyDY = 0;
+      orbitJoystickKnob.style.transform = 'translate(0px, 0px)';
+      paddle.w = 96;
+      paddle.h = 14;
+      paddle.radiusOffset = 0;
+      paddle.prevRadiusOffset = 0;
+    }
+
+    function resetEffectsForRound() {
+      widenStacks = 0;
+      freeActive = false;
+      slowTimer = 0; slowStacks = 0;
+      fastTimer = 0; fastStacks = 0;
+      laserTimer = 0; laserStacks = 0;
+      bounceTimer = 0;
+      laserCooldown = 0;
+      comboStreak = 0;
+      capsules = [];
+      lasers = [];
+      paddle.w = 96;
+      paddle.radiusOffset = 0;
+      paddle.prevRadiusOffset = 0;
+    }
+
+    function makeBall(x, y, vx = 0, vy = 0, r = 7, props = {}) {
+      return {
+        x, y, vx, vy, r, trail: [],
+        heat: !!props.heat,
+        chain: !!props.chain,
+        infect: !!props.infect,
+        bomb: !!props.bomb,
+        magnet: !!props.magnet
+      };
+    }
+
+    function resetPaddleAndBall() {
+      dropCounter = currentDropHits();
+      if (mode === 'orbit') {
+        paddle.angle = Math.PI / 2;
+        paddle.prevAngle = paddle.angle;
+        paddle.radiusOffset = 0;
+        paddle.prevRadiusOffset = 0;
+        const pr = ORBIT_PADDLE_R - paddle.radiusOffset;
+        const bx = CX + Math.cos(paddle.angle) * (pr - paddle.h / 2 - 9);
+        const by = CY + Math.sin(paddle.angle) * (pr - paddle.h / 2 - 9);
+        aimAngle = paddle.angle + Math.PI;
+        balls = [makeBall(bx, by, 0, 0, 7)];
+      } else {
+        paddle.x = W / 2;
+        paddle.y = H - 32;
+        paddle.prevX = paddle.x;
+        paddle.prevY = paddle.y;
+        aimAngle = -Math.PI / 2;
+        balls = [makeBall(paddle.x, paddle.y - paddle.h / 2 - 9, 0, 0, 7)];
+      }
+      state = 'aiming';
+      updateJoystickVisibility();
+      updateHUD();
+    }
+
+    // Wide bold 'H'-style glyph sampling on 20x11 grid
+    function sampleGlyphGrid(label, cols = 20, rows = 11) {
+      const grid = Array.from({ length: rows }, () => Array(cols).fill(false));
+      try {
+        const oc = document.createElement('canvas');
+        oc.width = 200; oc.height = 110;
+        const octx = oc.getContext('2d');
+        octx.fillStyle = '#000';
+        octx.fillRect(0, 0, oc.width, oc.height);
+        octx.fillStyle = '#fff';
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        const len = String(label).length;
+        const scaleX = len >= 3 ? 1.08 : (len === 2 ? 1.24 : 1.48);
+        const fontSize = len >= 3 ? 76 : (len === 2 ? 90 : 102);
+        octx.save();
+        octx.translate(oc.width / 2, oc.height / 2 + 4);
+        octx.scale(scaleX, 1.02);
+        octx.font = `900 ${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif`;
+        octx.fillText(String(label), 0, 0);
+        octx.restore();
+
+        const data = octx.getImageData(0, 0, oc.width, oc.height).data;
+        const cw = oc.width / cols;
+        const ch = oc.height / rows;
+        let count = 0;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 1; c < cols - 1; c++) {
+            let hits = 0, total = 0;
+            const x0 = Math.floor(c * cw), x1 = Math.floor((c + 1) * cw);
+            const y0 = Math.floor(r * ch), y1 = Math.floor((r + 1) * ch);
+            for (let y = y0; y < y1; y += 2) {
+              for (let x = x0; x < x1; x += 2) {
+                total++;
+                if (data[(y * oc.width + x) * 4] > 110) hits++;
+              }
+            }
+            if (total > 0 && hits / total >= 0.28) {
+              grid[r][c] = true;
+              count++;
+            }
+          }
+        }
+        if (count >= 6) return grid;
+      } catch (_) {}
+      for (let r = 1; r < rows - 2; r++) {
+        for (let c = 2; c < cols - 2; c++) {
+          if (r === 1 || r === Math.floor(rows / 2) || r === rows - 3 || c === 2 || c === cols - 3) {
+            grid[r][c] = true;
+          }
+        }
+      }
+      return grid;
+    }
+
+    // 12 Base Templates for Endless multi-layer procedural combinations
+    function evalBaseTemplate(tmpl, r, c, cols, rows) {
+      const midC = (cols - 1) / 2;
+      const midR = (rows - 2) / 2;
+      switch (tmpl % 12) {
+        case 0: return (r < 7 && (c + r) % 2 === 0) || r === 0;
+        case 1: return (r < 8 && Math.abs(c - midC) <= 8 - r);
+        case 2: return (r < 8 && (c < 6 || c > 13 || r === 3 || r === 4));
+        case 3: return (r < 8 && r % 2 === 0);
+        case 4: return (r < 9 && (c % 3 !== 0 || r === 0 || r === 8));
+        case 5: return (r < 8 && Math.abs(c - midC) >= 3 && Math.abs(c - midC) <= 8);
+        case 6: return (r < 8 && (Math.abs(c - midC) + Math.abs(r - 3.5) <= 6));
+        case 7: return (r < 8 && ((c + r) % 3 !== 1));
+        case 8: return (r < 8 && (r < 2 || r > 5 || c % 2 === 0));
+        case 9: return (r < 9 && ((c === 1 || c === cols - 2 || r === 0 || r === 4 || r === 8) || (c > 4 && c < 15 && r > 1 && r < 7)));
+        case 10: return (r < 8 && Math.abs(Math.hypot((c - midC) * 0.7, r - midR) - 3.6) <= 1.6);
+        case 11: return (r < 8 && (Math.sin(c * 0.75) * 2.2 + 3.8 >= r));
+        default: return r < 6;
+      }
+    }
+
+    function endlessMaxHpForRound(round) {
+      if (round <= 100) return Math.min(10, Math.max(1, Math.ceil(round / 10)));
+      return Math.min(24, 10 + Math.floor(Math.log2(round / 50) * 2.4));
+    }
+
+    function buildEndlessBricks(round, cols, rows, sidePad, topPad, gap, brickW, brickH) {
+      const rng = mulberry32(round * 2654435761 ^ 0x9E3779B9);
+      const tA = Math.floor(rng() * 12);
+      const tB = Math.floor(rng() * 12);
+      const tC = Math.floor(rng() * 12);
+      const tD = Math.floor(rng() * 12);
+      const mixMode = Math.floor(rng() * 3);
+      const symMode = Math.floor(rng() * 4);
+      const blendOp = Math.floor(rng() * 3);
+      const hpPattern = Math.floor(rng() * 5);
+      const maxHp = endlessMaxHpForRound(round);
+      const activeRows = Math.min(9, 6 + Math.floor(rng() * 4));
+
+      const mask = Array.from({ length: rows }, () => Array(cols).fill(false));
+      for (let r = 0; r < activeRows; r++) {
+        for (let c = 1; c < cols - 1; c++) {
+          let sr = r, sc = c;
+          if (symMode === 0 && sc >= cols / 2) sc = cols - 1 - sc;
+          else if (symMode === 1 && sr >= activeRows / 2) sr = activeRows - 1 - sr;
+          else if (symMode === 2) {
+            if (sc >= cols / 2) sc = cols - 1 - sc;
+            if (sr >= activeRows / 2) sr = activeRows - 1 - sr;
+          } else if (symMode === 3 && sc > sr * 2) {
+            sc = Math.min(cols - 2, Math.max(1, Math.round(sr * 1.8)));
+          }
+
+          let val = false;
+          if (mixMode === 0) {
+            val = sc < cols / 2 ? evalBaseTemplate(tA, sr, sc, cols, rows) : evalBaseTemplate(tB, sr, sc, cols, rows);
+          } else if (mixMode === 1) {
+            const top = sr < activeRows / 2;
+            const left = sc < cols / 2;
+            const tPick = top ? (left ? tA : tB) : (left ? tC : tD);
+            val = evalBaseTemplate(tPick, sr, sc, cols, rows);
+          } else {
+            const a = evalBaseTemplate(tA, sr, sc, cols, rows);
+            const b = evalBaseTemplate(tB, sr, sc, cols, rows);
+            if (blendOp === 0) val = a || b;
+            else if (blendOp === 1) val = (a !== b);
+            else val = a || sr === 0 || sr === activeRows - 1 || sc === 1 || sc === cols - 2;
+          }
+          mask[r][c] = val;
+        }
+      }
+
+      const midC = (cols - 1) / 2;
+      const midR = (activeRows - 1) / 2;
+      let built = [];
+      for (let r = 0; r < activeRows; r++) {
+        for (let c = 1; c < cols - 1; c++) {
+          if (!mask[r][c]) continue;
+          let hp = 1;
+          switch (hpPattern) {
+            case 0: hp = 1 + ((r + c) % maxHp); break;
+            case 1: hp = 1 + (Math.round(Math.hypot(c - midC, r - midR)) % maxHp); break;
+            case 2: hp = ((r + c) % 2 === 0) ? 1 : maxHp; break;
+            case 3: hp = 1 + ((rng() > 0.5 ? r : c) % maxHp); break;
+            case 4: hp = 1 + (Math.floor((Math.sin(c * 0.65 + round) + Math.cos(r * 0.85) + 2) * 0.25 * maxHp) % maxHp); break;
+          }
+          hp = Math.max(1, Math.min(maxHp, hp));
+          built.push({
+            x: sidePad + c * (brickW + gap),
+            y: topPad + r * (brickH + gap),
+            w: brickW, h: brickH,
+            hp, maxHp: hp, r, c
+          });
+        }
+      }
+
+      if (built.length > 0) {
+        const blueCount = built.filter(b => b.hp === 1).length;
+        const targetMinBlue = Math.max(6, Math.floor(built.length * 0.22));
+        if (blueCount < targetMinBlue) {
+          for (let i = 0; i < built.length && built.filter(b => b.hp === 1).length < targetMinBlue; i++) {
+            const idx = Math.floor(rng() * built.length);
+            built[idx].hp = 1;
+            built[idx].maxHp = 1;
+          }
+        }
+      }
+      return built;
+    }
+
+    function buildStandardBricks() {
+      bricks = [];
+      const cols = 20, rows = 11;
+      const sidePad = 24, topPad = 48, gap = 2;
+      const brickW = (W - sidePad * 2 - gap * (cols - 1)) / cols;
+      const brickH = 18;
+
+      if (mode === 'campaign') {
+        const label = CAMPAIGN_LABELS[Math.min(CAMPAIGN_LABELS.length - 1, Math.max(0, levelIdx))];
+        const isFinalZero = label === '0';
+        const grid = sampleGlyphGrid(label, cols, rows);
+        const tierHp = isFinalZero ? 10 : Math.min(10, 1 + Math.floor(levelIdx / 14));
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (!grid[r][c]) continue;
+            const hp = isFinalZero ? 10 : (1 + ((r + c) % tierHp));
+            bricks.push({
+              x: sidePad + c * (brickW + gap),
+              y: topPad + r * (brickH + gap),
+              w: brickW, h: brickH,
+              hp, maxHp: hp, r, c
+            });
+          }
+        }
+      } else {
+        const round = Math.max(1, levelIdx + 1);
+        bricks = buildEndlessBricks(round, cols, rows, sidePad, topPad, gap, brickW, brickH);
+      }
+
+      if (bricks.length === 0) {
+        for (let r = 0; r < 4; r++) {
+          for (let c = 2; c < cols - 2; c++) {
+            bricks.push({
+              x: sidePad + c * (brickW + gap),
+              y: topPad + r * (brickH + gap),
+              w: brickW, h: brickH,
+              hp: 1, maxHp: 1, r, c
+            });
+          }
+        }
+      }
+    }
+
+    function buildOrbitBricks() {
+      bricks = [];
+      const round = Math.max(1, levelIdx + 1);
+      const tier = Math.floor(levelIdx / 10);
+      const rings = Math.min(6, 3 + Math.floor(levelIdx / 10));
+      const countBase = Math.min(12, 6 + Math.floor(levelIdx / 15) * 2);
+      const ringStep = Math.max(16, 26 - Math.floor(levelIdx / 20) * 2);
+      const ringThick = Math.max(14, ringStep - 2);
+      const tierMaxHp = Math.min(10, Math.max(1, Math.ceil(round / 10)));
+      for (let ring = 0; ring < rings; ring++) {
+        const count = countBase + ring * 6;
+        const rInner = 18 + ring * ringStep;
+        const rOuter = rInner + ringThick;
+        if (rOuter > ORBIT_PADDLE_R - 72) break;
+        for (let i = 0; i < count; i++) {
+          const a0 = (i / count) * Math.PI * 2;
+          const a1 = ((i + 1) / count) * Math.PI * 2;
+          const hp = ring === rings - 1
+            ? Math.min(tierMaxHp, 1 + Math.floor(tier / 2))
+            : Math.min(tierMaxHp, Math.max(1, (rings - ring) + Math.floor(tier / 2)));
+          bricks.push({
+            ring, a0, a1, rInner, rOuter, baseInner: rInner, baseOuter: rOuter,
+            hp, maxHp: hp
+          });
+        }
+      }
+    }
+
+    function startLevel(idx, keepScore = false) {
+      clearActiveState();
+      levelIdx = Math.max(0, idx);
+      if (!keepScore) {
+        score = 0;
+        lives = 3;
+      }
+      applyCanvasMode();
+      if (mode === 'orbit') buildOrbitBricks();
+      else buildStandardBricks();
+      resetPaddleAndBall();
+      hideAllOverlays();
+      updateJoystickVisibility();
+      updateHUD();
+    }
+
+    function hideAllOverlays() {
+      startOverlay.classList.add('hidden');
+      campaignSelectOverlay.classList.add('hidden');
+      roundSelectOverlay.classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
+      endOverlay.classList.add('hidden');
+      guideOverlay.classList.add('hidden');
+    }
+
+    function returnToMenu() {
+      saveBest(mode, score);
+      clearActiveState();
+      state = 'menu';
+      hideAllOverlays();
+      startOverlay.classList.remove('hidden');
+      updateJoystickVisibility();
+      updateBestLine();
+      updateHUD();
+    }
+
+    function spawnParticles(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 140;
+        particles.push({
+          x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+          life: 0.28 + Math.random() * 0.22, maxLife: 0.5,
+          size: 2 + Math.random() * 3, color
+        });
+      }
+    }
+
+    function pickWeightedPowerUp() {
+      const pool = POWER_UPS.filter(p => {
+        if (mode === 'orbit') {
+          if (p.id === 'free' || p.id === 'fast' || p.id === 'chain') return false;
+        } else {
+          if (p.id === 'magnet') return false;
+        }
+        if (p.id === lastDroppedPU) return false;
+        return true;
+      });
+      const total = pool.reduce((s, p) => s + p.weight, 0);
+      let r = Math.random() * total;
+      for (const p of pool) {
+        r -= p.weight;
+        if (r <= 0) { lastDroppedPU = p.id; return p; }
+      }
+      const fallback = pool[0];
+      lastDroppedPU = fallback.id;
+      return fallback;
+    }
+
+    function maybeDropPowerUp(x, y) {
+      const chance = Math.min(1, 0.25 + comboStreak * (1 / 32));
+      if (Math.random() <= chance) {
+        const pu = pickWeightedPowerUp();
+        if (mode === 'orbit') {
+          const ang = Math.atan2(y - CY, x - CX);
+          capsules.push({ x, y, vx: Math.cos(ang) * 95, vy: Math.sin(ang) * 95, id: pu.id, r: 12 });
+        } else {
+          capsules.push({ x, y, vx: 0, vy: 120, id: pu.id, r: 12 });
+        }
+      }
+    }
+
+    function brickCenter(br) {
+      if (mode === 'orbit') {
+        const rm = (br.rInner + br.rOuter) / 2;
+        const am = (br.a0 + br.a1) / 2;
+        return { x: CX + Math.cos(am) * rm, y: CY + Math.sin(am) * rm };
+      }
+      return { x: br.x + br.w / 2, y: br.y + br.h / 2 };
+    }
+
+    function aimBallAtPaddle(ball) {
+      const spd = Math.hypot(ball.vx, ball.vy) || currentBallSpeed();
+      let tx = paddle.x, ty = paddle.y;
+      if (mode === 'orbit') {
+        const pr = ORBIT_PADDLE_R - paddle.radiusOffset;
+        tx = CX + Math.cos(paddle.angle) * pr;
+        ty = CY + Math.sin(paddle.angle) * pr;
+      }
+      const ang = Math.atan2(ty - ball.y, tx - ball.x);
+      ball.vx = Math.cos(ang) * spd;
+      ball.vy = Math.sin(ang) * spd;
+    }
+
+    function findLowestHpBrick(b) {
+      if (!bricks.length) return null;
+      let best = null;
+      let bestHp = Infinity;
+      let bestDist = Infinity;
+      for (let i = 0; i < bricks.length; i++) {
+        const br = bricks[i];
+        if (br.hp <= 0) continue;
+        const c = brickCenter(br);
+        const dx = c.x - b.x;
+        const dy = c.y - b.y;
+        const dist = dx * dx + dy * dy;
+        if (br.hp < bestHp || (br.hp === bestHp && dist < bestDist)) {
+          bestHp = br.hp;
+          bestDist = dist;
+          best = c;
+        }
+      }
+      return best;
+    }
+
+    function aimBallAtLowestBrick(b) {
+      const target = findLowestHpBrick(b);
+      if (!target) return false;
+      const speed = Math.hypot(b.vx, b.vy) || currentBallSpeed();
+      const dx = target.x - b.x;
+      const dy = target.y - b.y;
+      const len = Math.hypot(dx, dy) || 1;
+      b.vx = (dx / len) * speed;
+      b.vy = (dy / len) * speed;
+      return true;
+    }
+
+    function applyPowerUp(id) {
+      beep(660, 0.09, 'triangle', 0.09);
+      switch (id) {
+        case 'life': lives += 1; break;
+        case 'slow':
+          if (slowTimer <= 0) { slowTimer = 10; slowStacks = 1; }
+          else { slowTimer += 5; slowStacks += 1; }
+          break;
+        case 'fast':
+          if (fastTimer <= 0) { fastTimer = 10; fastStacks = 1; }
+          else { fastTimer += 5; fastStacks += 1; }
+          break;
+        case 'multi': {
+          const existing = balls.slice();
+          for (const b of existing) {
+            if (balls.length >= MAX_BALLS) break;
+            const spd = Math.hypot(b.vx, b.vy) || currentBallSpeed();
+            const ang = Math.atan2(b.vy, b.vx);
+            for (const off of [-0.35, 0.35]) {
+              if (balls.length >= MAX_BALLS) break;
+              balls.push(makeBall(
+                b.x, b.y,
+                Math.cos(ang + off) * spd,
+                Math.sin(ang + off) * spd,
+                b.r,
+                b
+              ));
+            }
+          }
+          break;
+        }
+        case 'widen':
+          widenStacks = Math.min(4, widenStacks + 1);
+          paddle.w = Math.min(200, 96 + widenStacks * 26);
+          break;
+        case 'laser':
+          laserTimer += 5;
+          laserStacks += 1;
+          break;
+        case 'infect':
+          balls.forEach(b => { b.infect = true; });
+          break;
+        case 'chain':
+          balls.forEach(b => { b.chain = true; });
+          break;
+        case 'bomb':
+          balls.forEach(b => { b.bomb = true; });
+          break;
+        case 'magnet':
+          // Orbit-only, one-time, non-stacking, timerless per ball
+          balls.forEach(b => { b.magnet = true; });
+          break;
+        case 'bounce': bounceTimer += 10; break;
+        case 'reset':
+          dropCounter = currentDropHits();
+          if (mode === 'orbit') {
+            for (const br of bricks) {
+              br.rInner = br.baseInner;
+              br.rOuter = br.baseOuter;
+            }
+          } else {
+            let minY = Infinity;
+            for (const br of bricks) if (br.y < minY) minY = br.y;
+            const delta = minY < Infinity ? (minY - 48) : 0;
+            if (delta > 0) for (const br of bricks) br.y -= delta;
+          }
+          break;
+        case 'free': freeActive = true; break;
+        case 'heat':
+          balls.forEach(b => {
+            b.heat = true;
+            aimBallAtLowestBrick(b);
+          });
+          break;
+      }
+      updateHUD();
+    }
+
+    function damageBrick(idx, dmg = 1, fromLaser = false, fromBomb = false, fromInfect = false) {
+      const br = bricks[idx];
+      if (!br) return;
+      const bp = brickCenter(br);
+
+      if (!fromLaser && (fromBomb || fromInfect)) {
+        let affectedCount = 0;
+        const toRemove = new Set();
+        const blastR = fromBomb ? 62 : 44;
+        for (let i = 0; i < bricks.length; i++) {
+          const other = bricks[i];
+          const oc = brickCenter(other);
+          if (Math.hypot(oc.x - bp.x, oc.y - bp.y) <= blastR) {
+            affectedCount++;
+            if (fromBomb) {
+              other.hp -= 3;
+            } else {
+              if (other.hp <= 1) other.hp = 0;
+              else other.hp = 1;
+            }
+            if (other.hp <= 0) toRemove.add(i);
+            spawnParticles(oc.x, oc.y, fromBomb ? '#f97316' : '#84cc16', 5);
+          }
+        }
+        const idxs = Array.from(toRemove).sort((a, b) => b - a);
+        for (const ri of idxs) {
+          score += 20;
+          bricks.splice(ri, 1);
+        }
+        comboStreak += affectedCount;
+        maybeDropPowerUp(bp.x, bp.y);
+        beep(fromBomb ? 140 : 480, 0.14, 'sawtooth', 0.1);
+        return;
+      }
+
+      br.hp -= dmg;
+      if (br.hp <= 0) {
+        const pal = brickPalette(br.maxHp);
+        spawnParticles(bp.x, bp.y, pal[1], 8);
+        score += 10 * br.maxHp;
+        bricks.splice(idx, 1);
+        beep(380 + Math.random() * 140, 0.05, 'triangle', 0.07);
+        if (!fromLaser) {
+          comboStreak += 1;
+          maybeDropPowerUp(bp.x, bp.y);
+        }
+      } else {
+        score += 5;
+        spawnParticles(bp.x, bp.y, brickPalette(br.hp)[1], 4);
+        beep(260, 0.04, 'sine', 0.05);
+      }
+    }
+
+    function triggerDropStep() {
+      if (droppedThisFrame || dropCooldown > 0) return;
+      droppedThisFrame = true;
+      dropCooldown = 0.18;
+      if (mode === 'orbit') {
+        for (const br of bricks) {
+          br.rInner += 10;
+          br.rOuter += 10;
+        }
+      } else {
+        for (const br of bricks) br.y += 14;
+      }
+      beep(150, 0.08, 'square', 0.04);
+    }
+
+    function loseLife() {
+      lives -= 1;
+      beep(120, 0.25, 'sawtooth', 0.12);
+      if (lives <= 0) {
+        saveBest(mode, score);
+        state = 'end';
+        endHeading.textContent = 'Game Over';
+        endSubtitle.textContent = `Final Score: ${score} • Best: ${getBest(mode)}`;
+        btnNext.textContent = 'PLAY AGAIN';
+        endOverlay.classList.remove('hidden');
+        updateJoystickVisibility();
+      } else {
+        resetEffectsForRound();
+        resetPaddleAndBall();
+      }
+      updateHUD();
+    }
+
+    function stageClear() {
+      saveBest(mode, score);
+      beep(780, 0.22, 'triangle', 0.11);
+      state = 'end';
+      const isLastCampaign = mode === 'campaign' && levelIdx >= CAMPAIGN_LABELS.length - 1;
+      const isLastOrbit = mode === 'orbit' && levelIdx >= 999;
+      if (isLastCampaign || isLastOrbit) {
+        endHeading.textContent = 'Victory!';
+        endSubtitle.textContent = `All stages cleared! Final Score: ${score}`;
+        btnNext.textContent = 'PLAY AGAIN';
+      } else {
+        endHeading.textContent = 'Stage Clear!';
+        endSubtitle.textContent = `Score: ${score} • Ready for Round ${levelIdx + 2}?`;
+        btnNext.textContent = 'NEXT';
+      }
+      endOverlay.classList.remove('hidden');
+      updateJoystickVisibility();
+      updateHUD();
+    }
+
+    // Reliable Circle-vs-AABB paddle collision (Campaign & Endless)
+    function collideStandardPaddle(b) {
+      const hw = paddle.w / 2, hh = paddle.h / 2;
+      const px = paddle.x, py = paddle.y;
+      const closestX = Math.max(px - hw, Math.min(b.x, px + hw));
+      const closestY = Math.max(py - hh, Math.min(b.y, py + hh));
+      const dx = b.x - closestX;
+      const dy = b.y - closestY;
+      const distSq = dx * dx + dy * dy;
+      if (distSq > b.r * b.r) return false;
+
+      const overlapX = (hw + b.r) - Math.abs(b.x - px);
+      const overlapY = (hh + b.r) - Math.abs(b.y - py);
+      const spd = Math.hypot(b.vx, b.vy) || currentBallSpeed();
+
+      if (overlapY <= overlapX) {
+        if (b.y <= py) {
+          b.y = py - hh - b.r - 0.5;
+          const rel = Math.max(-0.88, Math.min(0.88, (b.x - px) / hw));
+          const ang = -Math.PI / 2 + rel * 1.15;
+          b.vx = Math.cos(ang) * spd;
+          b.vy = Math.sin(ang) * spd;
+        } else {
+          b.y = py + hh + b.r + 0.5;
+          b.vy = Math.abs(b.vy);
+        }
+      } else {
+        if (b.x < px) { b.x = px - hw - b.r - 0.5; b.vx = -Math.abs(b.vx); }
+        else { b.x = px + hw + b.r + 0.5; b.vx = Math.abs(b.vx); }
+      }
+      beep(320, 0.04, 'sine', 0.06);
+      comboStreak = 0;
+      dropCounter -= 1;
+      if (dropCounter <= 0) {
+        dropCounter = currentDropHits();
+        triggerDropStep();
+      }
+      return true;
+    }
+
+    // Reliable Circle-vs-Rotated-Rectangle paddle collision (Orbit)
+    function collideOrbitPaddle(b) {
+      const pr = ORBIT_PADDLE_R - paddle.radiusOffset;
+      const px = CX + Math.cos(paddle.angle) * pr;
+      const py = CY + Math.sin(paddle.angle) * pr;
+      const nx = Math.cos(paddle.angle), ny = Math.sin(paddle.angle);
+      const tx = -Math.sin(paddle.angle), ty = Math.cos(paddle.angle);
+
+      const relX = b.x - px, relY = b.y - py;
+      const lx = relX * tx + relY * ty;
+      const ly = relX * nx + relY * ny;
+      const hw = paddle.w / 2, hh = paddle.h / 2;
+
+      const clx = Math.max(-hw, Math.min(lx, hw));
+      const cly = Math.max(-hh, Math.min(ly, hh));
+      const dlx = lx - clx, dly = ly - cly;
+      if (dlx * dlx + dly * dly > b.r * b.r) return false;
+
+      const overlapX = (hw + b.r) - Math.abs(lx);
+      const overlapY = (hh + b.r) - Math.abs(ly);
+      let nlx = lx, nly = ly;
+      let vtx = b.vx * tx + b.vy * ty;
+      let vny = b.vx * nx + b.vy * ny;
+      const spd = Math.hypot(b.vx, b.vy) || currentBallSpeed();
+
+      if (overlapY <= overlapX) {
+        if (ly <= 0) {
+          nly = -hh - b.r - 0.5;
+          const steer = Math.max(-0.85, Math.min(0.85, lx / hw));
+          const localAng = -Math.PI / 2 + steer * 0.95;
+          vtx = Math.cos(localAng) * spd;
+          vny = Math.sin(localAng) * spd;
+        } else {
+          nly = hh + b.r + 0.5;
+          vny = Math.abs(vny);
+        }
+      } else {
+        if (lx < 0) { nlx = -hw - b.r - 0.5; vtx = -Math.abs(vtx); }
+        else { nlx = hw + b.r + 0.5; vtx = Math.abs(vtx); }
+      }
+
+      b.x = px + nlx * tx + nly * nx;
+      b.y = py + nlx * ty + nly * ny;
+      b.vx = vtx * tx + vny * nx;
+      b.vy = vtx * ty + vny * ny;
+      beep(340, 0.04, 'sine', 0.06);
+      comboStreak = 0;
+      dropCounter -= 1;
+      if (dropCounter <= 0) {
+        dropCounter = currentDropHits();
+        triggerDropStep();
+      }
+      return true;
+    }
+
+    function updateOrbitPaddle(dt) {
+      if (keys['ArrowLeft'] || keys['KeyA']) paddle.angle -= 2.6 * dt;
+      if (keys['ArrowRight'] || keys['KeyD']) paddle.angle += 2.6 * dt;
+      if (joyActive) {
+        const mag = Math.hypot(joyDX, joyDY);
+        if (mag > JOY_DEADZONE) {
+          const targetAngle = Math.atan2(joyDY, joyDX);
+          let diff = targetAngle - paddle.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const smooth = 1 - Math.exp(-JOY_SMOOTH_RATE * dt);
+          paddle.angle += diff * smooth;
+        }
+      }
+    }
+
+    function update(dt) {
+      if (state === 'menu' || state === 'paused' || state === 'end') return;
+      droppedThisFrame = false;
+      if (dropCooldown > 0) dropCooldown = Math.max(0, dropCooldown - dt);
+
+      paddle.prevX = paddle.x;
+      paddle.prevY = paddle.y;
+      paddle.prevAngle = paddle.angle;
+
+      if (mode === 'orbit') {
+        updateOrbitPaddle(dt);
+      } else if (state === 'playing') {
+        const pSpd = 460;
+        if (keys['ArrowLeft'] || keys['KeyA']) paddle.x -= pSpd * dt;
+        if (keys['ArrowRight'] || keys['KeyD']) paddle.x += pSpd * dt;
+        if (freeActive) {
+          if (keys['ArrowUp'] || keys['KeyW']) paddle.y -= pSpd * dt;
+          if (keys['ArrowDown'] || keys['KeyS']) paddle.y += pSpd * dt;
+        }
+        if (pointerActive) {
+          paddle.x += (pointerX - paddle.x) * Math.min(1, 20 * dt);
+          if (freeActive) paddle.y += (pointerY - paddle.y) * Math.min(1, 20 * dt);
+        }
+        paddle.x = Math.max(paddle.w / 2 + 4, Math.min(W - paddle.w / 2 - 4, paddle.x));
+        if (freeActive) paddle.y = Math.max(120, Math.min(H - 22, paddle.y));
+        else paddle.y = H - 32;
+      }
+
+      if (state === 'aiming') {
+        if (mode === 'orbit') {
+          const pr = ORBIT_PADDLE_R - paddle.radiusOffset;
+          const b = balls[0];
+          if (b) {
+            b.x = CX + Math.cos(paddle.angle) * (pr - paddle.h / 2 - 9);
+            b.y = CY + Math.sin(paddle.angle) * (pr - paddle.h / 2 - 9);
+          }
+          aimAngle = paddle.angle + Math.PI;
+        } else {
+          if (keys['ArrowLeft'] || keys['KeyA']) aimAngle -= 1.8 * dt;
+          if (keys['ArrowRight'] || keys['KeyD']) aimAngle += 1.8 * dt;
+          if (pointerActive) {
+            aimAngle = Math.atan2(pointerY - balls[0].y, pointerX - balls[0].x);
+          }
+          aimAngle = Math.max(-Math.PI + 0.18, Math.min(-0.18, aimAngle));
+        }
+        return;
+      }
+
+      if (slowTimer > 0) { slowTimer -= dt; if (slowTimer <= 0) { slowTimer = 0; slowStacks = 0; } }
+      if (fastTimer > 0) { fastTimer -= dt; if (fastTimer <= 0) { fastTimer = 0; fastStacks = 0; } }
+      if (laserTimer > 0) {
+        laserTimer -= dt;
+        if (laserTimer <= 0) { laserTimer = 0; laserStacks = 0; }
+        else {
+          laserCooldown -= dt;
+          if (laserCooldown <= 0) {
+            laserCooldown = 0.24;
+            const dmg = Math.max(1, laserStacks);
+            const tier = laserStacks >= 3 ? 3 : (laserStacks === 2 ? 2 : 1);
+            const pw = tier >= 3 ? 20 : (tier === 2 ? 12 : 6);
+            const edgeOff = Math.max(8, paddle.w / 2 - 6);
+            if (mode === 'orbit') {
+              const pr = ORBIT_PADDLE_R - paddle.radiusOffset;
+              const px = CX + Math.cos(paddle.angle) * pr;
+              const py = CY + Math.sin(paddle.angle) * pr;
+              const tx = -Math.sin(paddle.angle), ty = Math.cos(paddle.angle);
+              for (const side of [-1, 1]) {
+                const lx = px + tx * (side * edgeOff);
+                const ly = py + ty * (side * edgeOff);
+                const ang = Math.atan2(CY - ly, CX - lx);
+                lasers.push({ x: lx, y: ly, vx: Math.cos(ang) * 460, vy: Math.sin(ang) * 460, dmg, tier, w: pw, spin: 0 });
+              }
+            } else {
+              lasers.push({ x: paddle.x - edgeOff, y: paddle.y - 10, vx: 0, vy: -460, dmg, tier, w: pw, spin: 0 });
+              lasers.push({ x: paddle.x + edgeOff, y: paddle.y - 10, vx: 0, vy: -460, dmg, tier, w: pw, spin: 0 });
+            }
+            beep(tier === 3 ? 980 : (tier === 2 ? 900 : 820), 0.04, 'square', 0.03);
+          }
+        }
+      }
+      if (bounceTimer > 0) bounceTimer = Math.max(0, bounceTimer - dt);
+
+      const slowMult = slowStacks > 0 ? Math.max(0.25, Math.pow(0.65, slowStacks)) : 1;
+      const fastMult = fastStacks > 0 ? Math.min(3.0, Math.pow(1.45, fastStacks)) : 1;
+      const targetSpeed = currentBallSpeed() * slowMult * fastMult;
+
+      const SUBSTEPS = 4;
+      const subDt = dt / SUBSTEPS;
+      for (let bi = balls.length - 1; bi >= 0; bi--) {
+        const b = balls[bi];
+        const curSpd = Math.hypot(b.vx, b.vy);
+        if (curSpd > 0.01) {
+          b.vx = (b.vx / curSpd) * targetSpeed;
+          b.vy = (b.vy / curSpd) * targetSpeed;
+        }
+        for (let s = 0; s < SUBSTEPS; s++) {
+          b.x += b.vx * subDt;
+          b.y += b.vy * subDt;
+
+          if (mode === 'orbit') {
+            collideOrbitPaddle(b);
+            const dist = Math.hypot(b.x - CX, b.y - CY);
+            if (dist + b.r >= ARENA_R) {
+              if (bounceTimer > 0) {
+                const nx = (b.x - CX) / dist, ny = (b.y - CY) / dist;
+                const dot = b.vx * nx + b.vy * ny;
+                if (dot > 0) { b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny; }
+                b.x = CX + nx * (ARENA_R - b.r - 1);
+                b.y = CY + ny * (ARENA_R - b.r - 1);
+                beep(240, 0.03, 'sine', 0.04);
+                if (b.magnet && !b.chain && !b.heat) { aimBallAtPaddle(b); b.magnet = false; }
+              } else {
+                balls.splice(bi, 1);
+                break;
+              }
+            }
+          } else {
+            collideStandardPaddle(b);
+            if (b.x - b.r <= 0) { b.x = b.r; b.vx = Math.abs(b.vx); beep(220, 0.03, 'sine', 0.03); }
+            if (b.x + b.r >= W) { b.x = W - b.r; b.vx = -Math.abs(b.vx); beep(220, 0.03, 'sine', 0.03); }
+            if (b.y - b.r <= 0) {
+              b.y = b.r; b.vy = Math.abs(b.vy);
+              b.chain = false;
+              beep(220, 0.03, 'sine', 0.03);
+            }
+            if (b.y - b.r >= H) {
+              if (bounceTimer > 0) {
+                b.y = H - b.r - 1; b.vy = -Math.abs(b.vy); beep(240, 0.03, 'sine', 0.04);
+              } else {
+                balls.splice(bi, 1);
+                break;
+              }
+            }
+          }
+
+          for (let i = bricks.length - 1; i >= 0; i--) {
+            const br = bricks[i];
+            let hit = false;
+            if (mode === 'orbit') {
+              const dx = b.x - CX, dy = b.y - CY;
+              const d = Math.hypot(dx, dy);
+              if (d + b.r >= br.rInner && d - b.r <= br.rOuter) {
+                let ang = Math.atan2(dy, dx);
+                if (ang < 0) ang += Math.PI * 2;
+                if (ang >= br.a0 && ang <= br.a1) {
+                  hit = true;
+                  const nx = dx / (d || 1), ny = dy / (d || 1);
+                  const dot = b.vx * nx + b.vy * ny;
+                  b.vx -= 2 * dot * nx;
+                  b.vy -= 2 * dot * ny;
+                  b.x += b.vx * subDt;
+                  b.y += b.vy * subDt;
+                }
+              }
+            } else {
+              const cx = Math.max(br.x, Math.min(b.x, br.x + br.w));
+              const cy = Math.max(br.y, Math.min(b.y, br.y + br.h));
+              const dx = b.x - cx, dy = b.y - cy;
+              if (dx * dx + dy * dy <= b.r * b.r) {
+                hit = true;
+                if (!b.chain) {
+                  const ox = (br.w / 2 + b.r) - Math.abs(b.x - (br.x + br.w / 2));
+                  const oy = (br.h / 2 + b.r) - Math.abs(b.y - (br.y + br.h / 2));
+                  if (oy <= ox) b.vy = -b.vy; else b.vx = -b.vx;
+                }
+              }
+            }
+
+            if (hit) {
+              // Strictly per-ball discharge: clear ONLY on colliding ball b
+              const isBomb = !!b.bomb;
+              const isInfect = !isBomb && !!b.infect;
+              const isHeat = !!b.heat;
+
+              if (isBomb) b.bomb = false;
+              if (isInfect) b.infect = false;
+              if (isHeat) b.heat = false;
+
+              damageBrick(i, 1, false, isBomb, isInfect);
+
+              if (b.magnet && !b.chain && !isHeat) {
+                aimBallAtPaddle(b);
+                b.magnet = false;
+              }
+              if (isBomb || isInfect || !b.chain) break;
+            }
+          }
+        }
+        if (b && balls.includes(b)) {
+          b.trail.push({ x: b.x, y: b.y });
+          if (b.trail.length > TRAIL_LEN) b.trail.shift();
+        }
+      }
+
+      // Enlarged laser hitboxes
+      for (let li = lasers.length - 1; li >= 0; li--) {
+        const l = lasers[li];
+        l.x += l.vx * dt;
+        l.y += l.vy * dt;
+        l.spin = (l.spin || 0) + 14 * dt;
+        if (l.x < -30 || l.x > W + 30 || l.y < -30 || l.y > H + 30) {
+          lasers.splice(li, 1);
+          continue;
+        }
+        const hw = Math.max(10, (l.w || 6) * 0.9 + 6);
+        let hitBrick = false;
+        for (let i = bricks.length - 1; i >= 0; i--) {
+          const br = bricks[i];
+          if (mode === 'orbit') {
+            const dx = l.x - CX, dy = l.y - CY;
+            const d = Math.hypot(dx, dy);
+            const padAng = hw / Math.max(24, d);
+            let ang = Math.atan2(dy, dx);
+            if (ang < 0) ang += Math.PI * 2;
+            if (d + hw >= br.rInner && d - hw <= br.rOuter && ang >= br.a0 - padAng && ang <= br.a1 + padAng) {
+              damageBrick(i, l.dmg, true, false, false);
+              hitBrick = true;
+              break;
+            }
+          } else {
+            if (l.x + hw >= br.x && l.x - hw <= br.x + br.w && l.y - 10 <= br.y + br.h && l.y + 10 >= br.y) {
+              damageBrick(i, l.dmg, true, false, false);
+              hitBrick = true;
+              break;
+            }
+          }
+        }
+        if (hitBrick) lasers.splice(li, 1);
+      }
+
+      // Capsules
+      for (let ci = capsules.length - 1; ci >= 0; ci--) {
+        const c = capsules[ci];
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        let caught = false;
+        if (mode === 'orbit') {
+          const pr = ORBIT_PADDLE_R - paddle.radiusOffset;
+          const px = CX + Math.cos(paddle.angle) * pr;
+          const py = CY + Math.sin(paddle.angle) * pr;
+          if (Math.hypot(c.x - px, c.y - py) <= paddle.w / 2 + c.r) caught = true;
+          else if (Math.hypot(c.x - CX, c.y - CY) > ARENA_R + 24) { capsules.splice(ci, 1); continue; }
+        } else {
+          if (c.x + c.r >= paddle.x - paddle.w / 2 && c.x - c.r <= paddle.x + paddle.w / 2 &&
+              c.y + c.r >= paddle.y - paddle.h / 2 && c.y - c.r <= paddle.y + paddle.h / 2) caught = true;
+          else if (c.y > H + 24) { capsules.splice(ci, 1); continue; }
+        }
+        if (caught) { applyPowerUp(c.id); capsules.splice(ci, 1); }
+      }
+
+      // Particles
+      for (let pi = particles.length - 1; pi >= 0; pi--) {
+        const p = particles[pi];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(pi, 1);
+      }
+
+      if (balls.length === 0) {
+        loseLife();
+        return;
+      }
+      if (bricks.length === 0) {
+        stageClear();
+        return;
+      }
+      if (mode === 'orbit') {
+        if (bricks.some(br => br.rOuter >= ORBIT_PADDLE_R - 8)) {
+          loseLife();
+          return;
+        }
+      } else {
+        if (bricks.some(br => br.y + br.h >= H - 36)) {
+          loseLife();
+          return;
+        }
+      }
+
+      updateHUD();
+    }
+
+    function pushPowerBubble(parent, emoji, bg, border, textColor, label = '') {
+      const el = document.createElement('span');
+      el.className = 'pu-bubble';
+      el.style.background = bg;
+      el.style.borderColor = border;
+      el.style.color = textColor;
+      el.textContent = label ? `${emoji} ${label}` : `${emoji}`;
+      parent.appendChild(el);
+    }
+
+    function updateHUD() {
+      if (mode === 'campaign') {
+        hudLevel.textContent = `LVL ${CAMPAIGN_LABELS[Math.min(CAMPAIGN_LABELS.length - 1, levelIdx)]}`;
+      } else if (mode === 'endless') {
+        hudLevel.textContent = `R ${levelIdx + 1}`;
+      } else {
+        hudLevel.textContent = `R ${levelIdx + 1}/1000`;
+      }
+      hudScore.textContent = String(score);
+      hudLives.textContent = lives > 5 ? `♥ x${lives}` : '♥'.repeat(Math.max(0, lives));
+      hudDrop.textContent = `Drop ${dropCounter}`;
+
+      powerBar.innerHTML = '';
+
+      // Timer-based / stackable powers (show emoji + stack/timer label)
+      if (slowTimer > 0) {
+        pushPowerBubble(powerBar, '🐢', '#0284c7', '#7dd3fc', '#ffffff',
+          slowStacks > 1 ? `x${slowStacks} ${Math.ceil(slowTimer)}s` : `${Math.ceil(slowTimer)}s`);
+      }
+      if (fastTimer > 0) {
+        pushPowerBubble(powerBar, '🚀', '#ea580c', '#fdba74', '#ffffff',
+          fastStacks > 1 ? `x${fastStacks} ${Math.ceil(fastTimer)}s` : `${Math.ceil(fastTimer)}s`);
+      }
+      if (laserTimer > 0) {
+        pushPowerBubble(powerBar, '🫯', '#ff2a55', '#fecdd3', '#ffffff',
+          laserStacks > 1 ? `x${laserStacks} ${Math.ceil(laserTimer)}s` : `${Math.ceil(laserTimer)}s`);
+      }
+      if (widenStacks > 0) {
+        pushPowerBubble(powerBar, '💾', '#00f5ff', '#cffafe', '#042f2e', `x${widenStacks}`);
+      }
+
+      // Timerless powers (colored badge + emoji ONLY — NO 'ON' text)
+      if (freeActive) pushPowerBubble(powerBar, '🌫️', '#475569', '#cbd5e1', '#ffffff');
+      if (bounceTimer > 0) pushPowerBubble(powerBar, '🚧', '#eab308', '#fef08a', '#0f172a');
+      if (balls.some(b => b.infect)) pushPowerBubble(powerBar, '🦠', '#84cc16', '#d9f99d', '#0f172a');
+      if (balls.some(b => b.chain)) pushPowerBubble(powerBar, '⛓️', '#94a3b8', '#e2e8f0', '#0f172a');
+      if (balls.some(b => b.bomb)) pushPowerBubble(powerBar, '💣', '#f97316', '#fde047', '#0f172a');
+      if (balls.some(b => b.magnet)) pushPowerBubble(powerBar, '🧲', '#cbd5e1', '#ff4500', '#0f172a');
+      if (balls.some(b => b.heat)) pushPowerBubble(powerBar, '🔥', '#dc2626', '#fb923c', '#ffffff');
+    }
+
+    function drawBricks() {
+      for (const br of bricks) {
+        const pal = brickPalette(br.hp);
+        if (mode === 'orbit') {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(CX, CY, br.rOuter, br.a0 + 0.015, br.a1 - 0.015);
+          ctx.arc(CX, CY, br.rInner, br.a1 - 0.015, br.a0 + 0.015, true);
+          ctx.closePath();
+          ctx.fillStyle = pal[1];
+          ctx.fill();
+          ctx.strokeStyle = pal[0];
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          if (br.hp > 1) {
+            const c = brickCenter(br);
+            ctx.fillStyle = '#030611';
+            ctx.font = 'bold 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(br.hp), c.x, c.y);
+          }
+          ctx.restore();
+        } else {
+          const g = ctx.createLinearGradient(br.x, br.y, br.x, br.y + br.h);
+          g.addColorStop(0, pal[0]);
+          g.addColorStop(0.32, pal[1]);
+          g.addColorStop(1, pal[2]);
+          ctx.fillStyle = g;
+          ctx.fillRect(br.x, br.y, br.w, br.h);
+          ctx.fillStyle = 'rgba(255,255,255,0.38)';
+          ctx.fillRect(br.x + 1, br.y + 1, br.w - 2, 4);
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.fillRect(br.x + 1, br.y + br.h - 3, br.w - 2, 2);
+          ctx.strokeStyle = pal[0];
+          ctx.lineWidth = 1;
+          ctx.strokeRect(br.x + 0.5, br.y + 0.5, br.w - 1, br.h - 1);
+          if (br.hp > 1) {
+            ctx.fillStyle = '#050811';
+            ctx.font = br.hp >= 10 ? 'bold 10px monospace' : 'bold 11px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(br.hp), br.x + br.w / 2, br.y + br.h / 2 + 0.5);
+          }
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      if (mode === 'orbit') {
+        const bg = ctx.createRadialGradient(CX, CY, 10, CX, CY, ARENA_R + 12);
+        bg.addColorStop(0, 'rgba(10, 22, 46, 0.96)');
+        bg.addColorStop(0.85, 'rgba(4, 7, 16, 0.96)');
+        bg.addColorStop(1, 'rgba(2, 4, 10, 0.98)');
+        ctx.beginPath();
+        ctx.arc(CX, CY, ARENA_R, 0, Math.PI * 2);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = bounceTimer > 0 ? '#ffd000' : 'rgba(0, 245, 255, 0.65)';
+        ctx.lineWidth = bounceTimer > 0 ? 5 : 2.5;
+        ctx.stroke();
+      } else {
+        const bg = ctx.createRadialGradient(W / 2, H * 0.25, 20, W / 2, H / 2, W * 0.75);
+        bg.addColorStop(0, '#0a1428');
+        bg.addColorStop(1, '#040710');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        if (bounceTimer > 0) {
+          ctx.fillStyle = '#ffd000';
+          ctx.fillRect(0, H - 5, W, 5);
+        }
+      }
+
+      drawBricks();
+
+      if (state === 'aiming' && balls[0]) {
+        const b = balls[0];
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 245, 255, 0.75)';
+        for (let i = 1; i <= 10; i++) {
+          const dx = b.x + Math.cos(aimAngle) * (i * 18);
+          const dy = b.y + Math.sin(aimAngle) * (i * 18);
+          ctx.beginPath();
+          ctx.arc(dx, dy, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      for (const l of lasers) {
+        ctx.save();
+        if (l.tier >= 3) {
+          ctx.translate(l.x, l.y);
+          ctx.rotate(l.spin || 0);
+          ctx.fillStyle = '#fde047';
+          ctx.shadowColor = '#f59e0b';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(0, 0, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fff7ed';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (l.tier === 2) {
+          ctx.fillStyle = '#d946ef';
+          ctx.shadowColor = '#a855f7';
+          ctx.shadowBlur = 12;
+          ctx.fillRect(l.x - 5, l.y - 10, 10, 20);
+        } else {
+          ctx.fillStyle = '#ff2a55';
+          ctx.shadowColor = '#ff2a55';
+          ctx.shadowBlur = 8;
+          ctx.fillRect(l.x - 2.5, l.y - 8, 5, 16);
+        }
+        ctx.restore();
+      }
+
+      for (const c of capsules) {
+        const pu = PU_MAP[c.id];
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        ctx.fillStyle = pu.bg;
+        ctx.fill();
+        ctx.strokeStyle = pu.border;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.font = '13px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = pu.fg;
+        ctx.fillText(pu.label, c.x, c.y + 0.5);
+        ctx.restore();
+      }
+
+      const anyMagnetBall = balls.some(b => b.magnet);
+      let pColor = '#00f5ff';
+      if (anyMagnetBall) pColor = '#cbd5e1';
+      else if (laserTimer > 0) pColor = '#ff2a55';
+      else if (freeActive) pColor = '#a855f7';
+      else if (balls.some(b => b.chain)) pColor = '#94a3b8';
+      else if (balls.some(b => b.infect)) pColor = '#84cc16';
+
+      ctx.save();
+      ctx.shadowColor = anyMagnetBall ? '#ff4500' : pColor;
+      ctx.shadowBlur = 16;
+      if (mode === 'orbit') {
+        const pr = ORBIT_PADDLE_R - paddle.radiusOffset;
+        const px = CX + Math.cos(paddle.angle) * pr;
+        const py = CY + Math.sin(paddle.angle) * pr;
+        ctx.translate(px, py);
+        ctx.rotate(paddle.angle + Math.PI / 2);
+        const pg = ctx.createLinearGradient(0, -paddle.h / 2, 0, paddle.h / 2);
+        pg.addColorStop(0, '#ffffff');
+        pg.addColorStop(0.35, pColor);
+        pg.addColorStop(1, '#090d1a');
+        ctx.fillStyle = pg;
+        ctx.fillRect(-paddle.w / 2, -paddle.h / 2, paddle.w, paddle.h);
+        if (anyMagnetBall) {
+          ctx.strokeStyle = '#ff4500'; ctx.lineWidth = 2.5;
+          ctx.strokeRect(-paddle.w / 2, -paddle.h / 2, paddle.w, paddle.h);
+        }
+        if (laserTimer > 0) {
+          const edgeOff = Math.max(8, paddle.w / 2 - 6);
+          ctx.fillStyle = '#ff2a55';
+          ctx.fillRect(-edgeOff - 3, -paddle.h / 2 - 6, 6, 7);
+          ctx.fillRect(edgeOff - 3, -paddle.h / 2 - 6, 6, 7);
+        }
+      } else {
+        const pg = ctx.createLinearGradient(0, paddle.y - paddle.h / 2, 0, paddle.y + paddle.h / 2);
+        pg.addColorStop(0, '#ffffff');
+        pg.addColorStop(0.35, pColor);
+        pg.addColorStop(1, '#090d1a');
+        ctx.fillStyle = pg;
+        ctx.fillRect(paddle.x - paddle.w / 2, paddle.y - paddle.h / 2, paddle.w, paddle.h);
+        if (anyMagnetBall) {
+          ctx.strokeStyle = '#ff4500'; ctx.lineWidth = 2.5;
+          ctx.strokeRect(paddle.x - paddle.w / 2, paddle.y - paddle.h / 2, paddle.w, paddle.h);
+        }
+        if (laserTimer > 0) {
+          const edgeOff = Math.max(8, paddle.w / 2 - 6);
+          ctx.fillStyle = '#ff2a55';
+          ctx.fillRect(paddle.x - edgeOff - 3, paddle.y - paddle.h / 2 - 6, 6, 7);
+          ctx.fillRect(paddle.x + edgeOff - 3, paddle.y - paddle.h / 2 - 6, 6, 7);
+        }
+      }
+      ctx.restore();
+
+      // Draw balls with restored visual indicators & speed trails
+      const now = performance.now();
+      const bombBlink = Math.floor(now / 120) % 2 === 0;
+      for (const b of balls) {
+        let ballBody = '#ffffff';
+        let glowColor = '#00f5ff';
+        let trailColor = '#00f5ff';
+
+        if (fastTimer > 0) trailColor = (Math.floor(now / 90) % 2 === 0) ? '#fbbf24' : '#f97316';
+        else if (slowTimer > 0) trailColor = '#38bdf8';
+
+        if (b.heat) {
+          ballBody = '#ff4500';
+          glowColor = '#ff4500';
+          trailColor = '#ff4500';
+        } else if (b.bomb) {
+          ballBody = bombBlink ? '#f97316' : '#fde047';
+          glowColor = '#f97316';
+          trailColor = '#f97316';
+        } else if (b.infect) {
+          ballBody = '#84cc16';
+          glowColor = '#84cc16';
+          trailColor = '#84cc16';
+        } else if (b.chain) {
+          ballBody = '#cbd5e1';
+          glowColor = '#94a3b8';
+          trailColor = '#94a3b8';
+        } else if (b.magnet) {
+          ballBody = '#cbd5e1';
+          glowColor = '#ff4500';
+          trailColor = '#ff4500';
+        }
+
+        for (let i = 0; i < b.trail.length; i++) {
+          const t = b.trail[i];
+          const alpha = (i + 1) / b.trail.length;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, b.r * alpha * 0.85, 0, Math.PI * 2);
+          ctx.fillStyle = trailColor;
+          ctx.globalAlpha = alpha * 0.36;
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.save();
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = b.heat ? (14 + Math.sin(now / 80) * 6) : 14;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = ballBody;
+        ctx.fill();
+        if (b.magnet) {
+          ctx.strokeStyle = '#ff4500';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        } else if (b.chain) {
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        } else if (b.bomb) {
+          ctx.strokeStyle = bombBlink ? '#fde047' : '#f97316';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function launchBall() {
+      if (state !== 'aiming' || !balls[0]) return;
+      const spd = currentBallSpeed();
+      balls[0].vx = Math.cos(aimAngle) * spd;
+      balls[0].vy = Math.sin(aimAngle) * spd;
+      state = 'playing';
+      beep(520, 0.08, 'triangle', 0.08);
+    }
+
+    let lastTime = 0;
+    function loop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min(0.05, (ts - lastTime) / 1000);
+      lastTime = ts;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function mapPointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      pointerX = ((e.clientX - rect.left) / rect.width) * W;
+      pointerY = ((e.clientY - rect.top) / rect.height) * H;
+    }
+    canvas.addEventListener('pointerdown', e => {
+      unlockAudio();
+      pointerActive = true;
+      mapPointer(e);
+    });
+    window.addEventListener('pointermove', e => {
+      if (!pointerActive) return;
+      mapPointer(e);
+    });
+    window.addEventListener('pointerup', () => {
+      if (pointerActive && state === 'aiming' && mode !== 'orbit') launchBall();
+      pointerActive = false;
+    });
+
+    function updateJoyPos(e) {
+      const rect = orbitJoystick.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > JOY_MAX_R) {
+        dx = (dx / d) * JOY_MAX_R;
+        dy = (dy / d) * JOY_MAX_R;
+      }
+      joyDX = dx / JOY_MAX_R;
+      joyDY = dy / JOY_MAX_R;
+      orbitJoystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
+    orbitJoystick.addEventListener('pointerdown', e => {
+      unlockAudio();
+      e.preventDefault();
+      joyActive = true;
+      joyPointerId = e.pointerId;
+      orbitJoystick.setPointerCapture(e.pointerId);
+      updateJoyPos(e);
+    });
+    orbitJoystick.addEventListener('pointermove', e => {
+      if (!joyActive || e.pointerId !== joyPointerId) return;
+      updateJoyPos(e);
+    });
+    orbitJoystick.addEventListener('pointerup', e => {
+      if (e.pointerId !== joyPointerId) return;
+      joyActive = false;
+      joyPointerId = null;
+      joyDX = 0; joyDY = 0;
+      orbitJoystickKnob.style.transform = 'translate(0px, 0px)';
+      if (state === 'aiming' && mode === 'orbit') launchBall();
+    });
+    orbitJoystick.addEventListener('pointercancel', () => {
+      joyActive = false;
+      joyPointerId = null;
+      joyDX = 0; joyDY = 0;
+      orbitJoystickKnob.style.transform = 'translate(0px, 0px)';
+    });
+
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'Space' && state === 'aiming') { e.preventDefault(); launchBall(); }
+      if (e.code === 'Escape' && (state === 'playing' || state === 'aiming')) {
+        state = 'paused';
+        pauseOverlay.classList.remove('hidden');
+        updateJoystickVisibility();
+      } else if (e.code === 'Escape' && state === 'paused') {
+        state = balls.some(b => b.vx !== 0 || b.vy !== 0) ? 'playing' : 'aiming';
+        pauseOverlay.classList.add('hidden');
+        updateJoystickVisibility();
+      }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        unlockAudio();
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+        updateBestLine();
+      });
+    });
+
+    document.getElementById('btnPlay').addEventListener('click', () => { unlockAudio(); startLevel(0, false); });
+    document.getElementById('btnMenu').addEventListener('click', () => {
+      unlockAudio();
+      if (state === 'playing' || state === 'aiming') {
+        state = 'paused';
+        pauseOverlay.classList.remove('hidden');
+        updateJoystickVisibility();
+      } else if (state === 'paused') {
+        state = balls.some(b => b.vx !== 0 || b.vy !== 0) ? 'playing' : 'aiming';
+        pauseOverlay.classList.add('hidden');
+        updateJoystickVisibility();
+      } else {
+        returnToMenu();
+      }
+    });
+    document.getElementById('btnMute').addEventListener('click', e => {
+      muted = !muted;
+      e.target.textContent = muted ? 'MUTE' : 'SFX';
+    });
+    document.getElementById('btnResume').addEventListener('click', () => {
+      pauseOverlay.classList.add('hidden');
+      state = balls.some(b => b.vx !== 0 || b.vy !== 0) ? 'playing' : 'aiming';
+      updateJoystickVisibility();
+    });
+    document.getElementById('btnRestart').addEventListener('click', () => startLevel(levelIdx, false));
+    document.getElementById('btnQuit').addEventListener('click', returnToMenu);
+    document.getElementById('btnEndMenu').addEventListener('click', returnToMenu);
+    document.getElementById('btnNext').addEventListener('click', () => {
+      const isLast = (mode === 'campaign' && levelIdx >= CAMPAIGN_LABELS.length - 1) ||
+                     (mode === 'orbit' && levelIdx >= 999);
+      if (endHeading.textContent === 'Game Over' || isLast) startLevel(0, false);
+      else startLevel(levelIdx + 1, true);
+    });
+
+    function openCampaignSelect() {
+      campaignLevelGrid.innerHTML = CAMPAIGN_LABELS.map((lbl, idx) =>
+        `<button class="level-tile${lbl === '0' ? ' final-zero' : ''}" data-lvl="${idx}">${lbl}</button>`
+      ).join('');
+      campaignLevelGrid.querySelectorAll('.level-tile').forEach(btn => {
+        btn.addEventListener('click', () => {
+          unlockAudio();
+          startLevel(parseInt(btn.dataset.lvl, 10), false);
+        });
+      });
+      startOverlay.classList.add('hidden');
+      campaignSelectOverlay.classList.remove('hidden');
+    }
+
+    function syncRoundUI(val) {
+      const parsed = parseInt(val || '1', 10) || 1;
+      const r = mode === 'orbit' ? Math.max(1, Math.min(1000, parsed)) : Math.max(1, parsed);
+      roundInput.value = r;
+      roundSlider.value = Math.min(parseInt(roundSlider.max, 10), r);
+      roundPresetGrid.querySelectorAll('.preset-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.round, 10) === r);
+      });
+    }
+    function openRoundSelect() {
+      if (mode === 'endless') {
+        roundSelectTitle.textContent = 'Endless Starting Round (∞)';
+        roundSelectSub.textContent = 'Type any positive integer round — deterministic seeded generator!';
+        roundInput.removeAttribute('max');
+        roundSlider.max = '5000';
+      } else {
+        roundSelectTitle.textContent = 'Orbit Starting Round';
+        roundSelectSub.textContent = 'Pick any round from 1 to 1000';
+        roundInput.setAttribute('max', '1000');
+        roundSlider.max = '1000';
+      }
+      const presets = mode === 'endless' ? ENDLESS_PRESETS : ORBIT_PRESETS;
+      roundPresetGrid.innerHTML = presets.map(r =>
+        `<button class="preset-btn" data-round="${r}">R ${r}</button>`
+      ).join('');
+      roundPresetGrid.querySelectorAll('.preset-btn').forEach(b => {
+        b.addEventListener('click', () => syncRoundUI(b.dataset.round));
+      });
+      syncRoundUI(1);
+      startOverlay.classList.add('hidden');
+      roundSelectOverlay.classList.remove('hidden');
+    }
+    roundInput.addEventListener('input', () => syncRoundUI(roundInput.value));
+    roundSlider.addEventListener('input', () => syncRoundUI(roundSlider.value));
+    document.getElementById('btnStartSelectedRound').addEventListener('click', () => {
+      unlockAudio();
+      const parsed = parseInt(roundInput.value, 10) || 1;
+      const r = mode === 'orbit' ? Math.max(1, Math.min(1000, parsed)) : Math.max(1, parsed);
+      startLevel(r - 1, false);
+    });
+    document.getElementById('btnSelectStage').addEventListener('click', () => {
+      unlockAudio();
+      if (mode === 'campaign') openCampaignSelect();
+      else openRoundSelect();
+    });
+    document.getElementById('btnCloseCampaignSelect').addEventListener('click', () => {
+      campaignSelectOverlay.classList.add('hidden');
+      startOverlay.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseRoundSelect').addEventListener('click', () => {
+      roundSelectOverlay.classList.add('hidden');
+      startOverlay.classList.remove('hidden');
+    });
+
+    function renderGuide(tab) {
+      if (tab === 'powerups') {
+        guideContent.innerHTML = POWER_UPS.map(p =>
+          `<div class="guide-row">
+            <span class="badge-dot" style="background:${p.bg};border:1.5px solid ${p.border};color:${p.fg};">${p.label}</span>
+            <div><strong>${p.name}</strong> <span style="color:#94a3b8;">(w:${p.weight})</span><br/><span style="color:#cbd5e1;">${p.desc}</span></div>
+          </div>`
+        ).join('');
+      } else {
+        guideContent.innerHTML = `
+          <div class="guide-row"><div><strong>Campaign (131 Levels):</strong> Wide bold 'H'-style glyphs with diagonal rainbow HP layers.</div></div>
+          <div class="guide-row"><div><strong>Endless (Truly ∞):</strong> Deterministic seeded procedural generator combining 12 templates, halves/quadrants, 4 symmetry modes, 3 boolean mask blends, and 5 HP patterns with guaranteed 1-HP cyan/blue bricks.</div></div>
+          <div class="guide-row"><div><strong>Orbit Mode:</strong> Use the lower-right dial-style floating neon virtual joystick or Left/Right/A/D keys to rotate 360° around the ring. Release or press <strong>Space</strong> to fire straight inward.</div></div>
+          <div class="guide-row"><div><strong>Per-Ball Power-Ups:</strong> Heat Seeker, Chain, Infection, Bomb, and Magnet apply to every ball currently on screen and clear individually only on the ball that discharges them.</div></div>
+          <div class="guide-row"><div><strong>Combo &amp; Drops:</strong> Ball hits build combo (+1/32 drop chance above 1/4 base). Laser hits do not affect combos or drop power-ups.</div></div>
+          <div class="guide-row"><div><strong>Speed Scaling:</strong> Rest speed scales linearly from 1× at round 1 up to 2× at round 100+. Orbit runs at 80% of current level speed.</div></div>
+        `;
+      }
+    }
+    let guideReturnPause = false;
+    document.getElementById('btnGuide').addEventListener('click', () => {
+      guideReturnPause = false;
+      renderGuide('powerups');
+      guideOverlay.classList.remove('hidden');
+    });
+    document.getElementById('btnGuidePause').addEventListener('click', () => {
+      guideReturnPause = true;
+      renderGuide('powerups');
+      guideOverlay.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseGuide').addEventListener('click', () => {
+      guideOverlay.classList.add('hidden');
+      if (!guideReturnPause && state === 'menu') startOverlay.classList.remove('hidden');
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderGuide(btn.dataset.tab);
+      });
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    updateBestLine();
+    updateHUD();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
